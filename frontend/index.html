@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bodhi Retail Assistant | Slingshot Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .chat-container { height: calc(100vh - 300px); min-height: 400px; }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .message-user { background-color: #3b82f6; color: white; border-radius: 18px 18px 0 18px; }
+        .message-bot { background-color: #f3f4f6; color: #1f2937; border-radius: 18px 18px 18px 0; }
+        .typing-dot { width: 6px; height: 6px; background: #9ca3af; border-radius: 50%; display: inline-block; animation: bounce 1.4s infinite ease-in-out; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b sticky top-0 z-10">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="bg-blue-600 p-2 rounded-lg">
+                    <i class="fas fa-bolt text-white text-xl"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight">Bodhi <span class="text-blue-600">Retail</span></span>
+            </div>
+            <nav class="hidden md:flex space-x-8 text-sm font-medium text-gray-600">
+                <a href="#" class="hover:text-blue-600 transition">Solutions</a>
+                <a href="#" class="hover:text-blue-600 transition">Analytics</a>
+                <a href="#" class="hover:text-blue-600 transition">Support</a>
+            </nav>
+            <button class="bg-gray-900 text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-gray-800 transition">
+                Powered by Slingshot
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold mb-2">Your Intelligent Shopping Companion</h1>
+            <p class="text-gray-500">Discover products, check inventory, and get personalized recommendations instantly.</p>
+        </div>
+
+        <!-- Chat UI -->
+        <div class="glass border rounded-3xl shadow-xl overflow-hidden flex flex-col">
+            <!-- Chat Messages -->
+            <div id="chat-messages" class="chat-container overflow-y-auto p-6 space-y-4">
+                <div class="flex items-start">
+                    <div class="message-bot p-4 shadow-sm max-w-[80%]">
+                        <p class="text-sm">Hello! I'm your Bodhi Retail Assistant. I can help you find products from our catalog or check if something is in stock. What are you looking for today?</p>
+                        <p class="text-[10px] mt-2 opacity-50">RetailPersonalizationAgent • Slingshot Studio</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Indicator (Hidden) -->
+            <div id="loading" class="px-6 py-2 hidden">
+                <div class="flex items-center space-x-1">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 bg-white border-t">
+                <form id="chat-form" class="flex items-center space-x-4">
+                    <input type="text" id="user-input"
+                        class="flex-grow px-6 py-3 bg-gray-100 border-none rounded-full focus:ring-2 focus:ring-blue-500 transition outline-none"
+                        placeholder="Ask about monitors, clothing, or check stock..." required>
+                    <button type="submit" class="bg-blue-600 text-white p-3 rounded-full hover:bg-blue-700 transition flex items-center justify-center shadow-lg shadow-blue-200">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+                <div class="flex flex-wrap gap-2 mt-4">
+                    <button onclick="quickAsk('I need a new monitor')" class="text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-full text-gray-600 transition">Monitor recommendations</button>
+                    <button onclick="quickAsk('What clothes do you have?')" class="text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-full text-gray-600 transition">Browse Apparel</button>
+                    <button onclick="quickAsk('Is the EcoLuxe Bamboo Sheets in stock?')" class="text-xs bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-full text-gray-600 transition">Check stock</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-8 border-t bg-white">
+        <div class="container mx-auto px-6 text-center text-gray-400 text-sm">
+            <p>&copy; 2025 Bodhi / Slingshot Studio. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const loading = document.getElementById('loading');
+
+        let messageHistory = [{ role: 'assistant', content: "Hello! I'm your Bodhi Retail Assistant. I can help you find products from our catalog or check if something is in stock. What are you looking for today?" }];
+
+        function appendMessage(role, content, metadata = null) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `p-4 shadow-sm max-w-[80%] ${role === 'user' ? 'message-user' : 'message-bot'}`;
+
+            // Handle markdown-style bolding and list for simple display
+            let formattedContent = content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            formattedContent = formattedContent.replace(/- (.*?)\n/g, '<li class="ml-4">$1</li>');
+
+            messageDiv.innerHTML = `<p class="text-sm whitespace-pre-wrap">${formattedContent}</p>`;
+
+            if (metadata) {
+                const meta = document.createElement('p');
+                meta.className = 'text-[10px] mt-2 opacity-50';
+                meta.innerText = `${metadata.agent} • ${metadata.workflow}`;
+                messageDiv.appendChild(meta);
+            }
+
+            wrapper.appendChild(messageDiv);
+            chatMessages.appendChild(wrapper);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function quickAsk(text) {
+            userInput.value = text;
+            chatForm.dispatchEvent(new Event('submit'));
+        }
+
+        chatForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // Add user message
+            appendMessage('user', text);
+            messageHistory.push({ role: 'user', content: text });
+            userInput.value = '';
+
+            // Show loading
+            loading.classList.remove('hidden');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const response = await fetch('http://localhost:8000/api/workflow', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ messages: messageHistory })
+                });
+
+                if (!response.ok) throw new Error('API Error');
+
+                const data = await response.json();
+                loading.classList.add('hidden');
+
+                appendMessage('assistant', data.content, data.metadata);
+                messageHistory.push({ role: 'assistant', content: data.content });
+            } catch (error) {
+                loading.classList.add('hidden');
+                appendMessage('assistant', "I'm having trouble connecting to the Slingshot Studio right now. Please make sure the backend is running.");
+                console.error(error);
+            }
+        };
+    </script>
+</body>
+</html>
